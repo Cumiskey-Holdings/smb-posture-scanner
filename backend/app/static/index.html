@@ -3,43 +3,389 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SMB Security Posture Scanner (MVP)</title>
+  <title>SMB Security Posture Scanner</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
-    form { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
-    input { flex: 1; padding: 0.5rem; font-size: 1rem; }
-    button { padding: 0.5rem 1rem; font-size: 1rem; cursor: pointer; }
-    pre { background: #111; color: #eee; padding: 1rem; border-radius: 6px; overflow-x: auto; }
+    :root {
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --text: #18202c;
+      --muted: #5c6778;
+      --border: #dce3ec;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --high-bg: #fee2e2;
+      --high-fg: #991b1b;
+      --med-bg: #fef3c7;
+      --med-fg: #92400e;
+      --low-bg: #e0f2fe;
+      --low-fg: #075985;
+      --ok-bg: #dcfce7;
+      --ok-fg: #166534;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+
+    header h1 {
+      margin: 0 0 0.35rem;
+      font-size: 1.75rem;
+    }
+
+    header p {
+      margin: 0 0 1.5rem;
+      color: var(--muted);
+    }
+
+    .scan-bar {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .scan-bar input {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      font-size: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--text);
+    }
+
+    .scan-bar button {
+      padding: 0.75rem 1.35rem;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .scan-bar button:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .scan-bar button:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .error-box {
+      background: var(--high-bg);
+      color: var(--high-fg);
+      border: 1px solid #fca5a5;
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .summary-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .grade-pill {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      border-radius: 999px;
+      font-weight: 700;
+      background: #eef2ff;
+      color: var(--accent);
+    }
+
+    .grade-pill .letter {
+      font-size: 1.5rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .mini-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin: 0 0 0.4rem;
+    }
+
+    .finding {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.15rem;
+      margin-top: 0.85rem;
+      background: #fcfdff;
+    }
+
+    .finding-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.4rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .badge-high { background: var(--high-bg); color: var(--high-fg); }
+    .badge-medium { background: var(--med-bg); color: var(--med-fg); }
+    .badge-low { background: var(--low-bg); color: var(--low-fg); }
+    .badge-ok { background: var(--ok-bg); color: var(--ok-fg); }
+
+    .finding p {
+      margin: 0.35rem 0;
+    }
+
+    .remediation {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    details {
+      margin-top: 1.25rem;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.82rem;
+      margin-top: 0.75rem;
+    }
+
+    .hidden { display: none; }
   </style>
 </head>
 <body>
-  <h1>SMB Security Posture Scanner (MVP)</h1>
-  <p>Enter a public domain to run a passive email authentication check.</p>
+  <div class="container">
+    <header>
+      <h1>SMB Security Posture Scanner</h1>
+      <p>Passive external check for email authentication, HTTPS/TLS posture, and DNS hygiene.</p>
+    </header>
 
-  <form id="scan-form">
-    <input id="domain-input" type="text" placeholder="example.com" required />
-    <button type="submit">Scan</button>
-  </form>
+    <form id="scan-form" class="scan-bar">
+      <input
+        id="domain-input"
+        type="text"
+        placeholder="Enter a domain (e.g. example.com)"
+        required
+      />
+      <button id="scan-btn" type="submit">Scan Domain</button>
+    </form>
 
-  <pre id="result">Waiting for a domain...</pre>
+    <div id="error-box" class="error-box hidden"></div>
+    <div id="status-box" class="card hidden">Running passive checks...</div>
+
+    <section id="results" class="hidden">
+      <div class="card">
+        <div class="summary-top">
+          <div>
+            <div class="mini-title">Scanned Domain</div>
+            <h2 id="res-domain" style="margin: 0;"></h2>
+          </div>
+          <div class="grade-pill">
+            <span class="letter" id="res-grade"></span>
+            <span id="res-score"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card" style="margin-bottom: 0;">
+          <div class="mini-title">Email Authentication</div>
+          <div id="sum-email"></div>
+        </div>
+        <div class="card" style="margin-bottom: 0;">
+          <div class="mini-title">Web &amp; TLS</div>
+          <div id="sum-web"></div>
+        </div>
+        <div class="card" style="margin-bottom: 0;">
+          <div class="mini-title">DNS Hygiene &amp; Stack</div>
+          <div id="sum-dns"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin: 0 0 0.25rem;">Prioritized Findings &amp; Remediation</h3>
+        <p class="remediation" style="margin-top: 0;">Plain-English items ordered by impact.</p>
+        <div id="findings-list"></div>
+      </div>
+
+      <div class="card">
+        <details>
+          <summary>Raw JSON Scan Output</summary>
+          <pre id="raw-json"></pre>
+        </details>
+      </div>
+    </section>
+  </div>
 
   <script>
+    const SEVERITY_RANK = { high: 0, medium: 1, low: 2 };
+
     const form = document.getElementById("scan-form");
     const input = document.getElementById("domain-input");
-    const resultEl = document.getElementById("result");
+    const btn = document.getElementById("scan-btn");
+    const errorBox = document.getElementById("error-box");
+    const statusBox = document.getElementById("status-box");
+    const resultsEl = document.getElementById("results");
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.classList.remove("hidden");
+      resultsEl.classList.add("hidden");
+    }
+
+    function clearError() {
+      errorBox.textContent = "";
+      errorBox.classList.add("hidden");
+    }
+
+    function renderSummary(data) {
+      const email = data.email_auth || {};
+      const web = data.web_security || {};
+      const dns = data.dns_and_stack || {};
+      const hygiene = dns.dns_hygiene || {};
+      const fp = dns.stack_fingerprint || {};
+      const tls = web.tls || {};
+      const headers = (web.http_headers || {}).present_headers || {};
+
+      document.getElementById("sum-email").innerHTML = `
+        <div>SPF: <strong>${email.spf?.found ? "Found" : "Missing"}</strong></div>
+        <div>DMARC: <strong>${email.dmarc?.found ? "Found" : "Missing"}</strong></div>
+        <div>DKIM Selectors: <strong>${email.dkim?.found_count ?? 0}</strong></div>
+      `;
+
+      document.getElementById("sum-web").innerHTML = `
+        <div>TLS Reachable: <strong>${tls.reachable ? "Yes" : "No"}</strong></div>
+        <div>Cert Expired: <strong>${tls.expired ? "Yes" : "No"}</strong></div>
+        <div>Security Headers: <strong>${Object.keys(headers).length} / 5</strong></div>
+      `;
+
+      const stackList = (fp.detected_stack || []).join(", ") || "None detected";
+      document.getElementById("sum-dns").innerHTML = `
+        <div>CAA Record: <strong>${hygiene.caa?.present ? "Present" : "Missing"}</strong></div>
+        <div>DNSSEC: <strong>${hygiene.dnssec?.signed ? "Signed" : "Not detected"}</strong></div>
+        <div>Stack Hints: <strong>${stackList}</strong></div>
+      `;
+    }
+
+    function renderFindings(findings) {
+      const container = document.getElementById("findings-list");
+      container.innerHTML = "";
+
+      if (!findings || findings.length === 0) {
+        container.innerHTML = `
+          <div class="finding">
+            <span class="badge badge-ok">No Gaps Flagged</span>
+            <p>All scored baseline controls passed in this scan.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const sorted = [...findings].sort(
+        (a, b) => (SEVERITY_RANK[a.severity] ?? 9) - (SEVERITY_RANK[b.severity] ?? 9)
+      );
+
+      for (const f of sorted) {
+        const sev = (f.severity || "low").toLowerCase();
+        const badgeClass = sev === "high" ? "badge-high" : sev === "medium" ? "badge-medium" : "badge-low";
+        const card = document.createElement("div");
+        card.className = "finding";
+        card.innerHTML = `
+          <div class="finding-header">
+            <strong>${f.title || "Finding"}</strong>
+            <span class="badge ${badgeClass}">${sev} &middot; ${f.category || "General"}</span>
+          </div>
+          <p>${f.summary || ""}</p>
+          <p class="remediation"><strong>How to fix:</strong> ${f.remediation || ""}</p>
+        `;
+        container.appendChild(card);
+      }
+    }
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      clearError();
       const domain = input.value.trim();
       if (!domain) return;
 
-      resultEl.textContent = `Scanning ${domain}...`;
+      btn.disabled = true;
+      statusBox.classList.remove("hidden");
+      resultsEl.classList.add("hidden");
+
       try {
-        const res = await fetch(`/scan?domain=${encodeURIComponent(domain)}`);
-        const data = await res.json();
-        resultEl.textContent = JSON.stringify(data, null, 2);
+        const resp = await fetch(`/scan?domain=${encodeURIComponent(domain)}`);
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.detail || `Request failed with status ${resp.status}`);
+        }
+
+        const assessment = data.assessment || {};
+        document.getElementById("res-domain").textContent = data.domain || domain;
+        document.getElementById("res-grade").textContent = `Grade ${assessment.grade ?? "-"}`;
+        document.getElementById("res-score").textContent = `(${assessment.score ?? 0} / 100)`;
+
+        renderSummary(data);
+        renderFindings(assessment.findings || []);
+        document.getElementById("raw-json").textContent = JSON.stringify(data, null, 2);
+
+        statusBox.classList.add("hidden");
+        resultsEl.classList.remove("hidden");
       } catch (err) {
-        resultEl.textContent = `Error: ${err.message}`;
+        statusBox.classList.add("hidden");
+        showError(err.message || "Unable to complete scan.");
+      } finally {
+        btn.disabled = false;
       }
     });
   </script>
