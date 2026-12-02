@@ -1,10 +1,19 @@
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import FileResponse
 
 from app.checks.email_auth import check_email_auth
 
 app = FastAPI(title="SMB Security Posture Scanner MVP")
 
 BLOCKED_SUFFIXES = (".gov", ".mil", ".arpa", ".local", ".localhost")
+INDEX_FILE = Path(__file__).resolve().parent / "static" / "index.html"
+
+
+@app.get("/")
+def serve_home():
+    return FileResponse(INDEX_FILE)
 
 
 @app.get("/health")

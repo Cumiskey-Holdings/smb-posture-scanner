@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SMB Security Posture Scanner (MVP)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+    form { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+    input { flex: 1; padding: 0.5rem; font-size: 1rem; }
+    button { padding: 0.5rem 1rem; font-size: 1rem; cursor: pointer; }
+    pre { background: #111; color: #eee; padding: 1rem; border-radius: 6px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h1>SMB Security Posture Scanner (MVP)</h1>
+  <p>Enter a public domain to run a passive email authentication check.</p>
+
+  <form id="scan-form">
+    <input id="domain-input" type="text" placeholder="example.com" required />
+    <button type="submit">Scan</button>
+  </form>
+
+  <pre id="result">Waiting for a domain...</pre>
+
+  <script>
+    const form = document.getElementById("scan-form");
+    const input = document.getElementById("domain-input");
+    const resultEl = document.getElementById("result");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const domain = input.value.trim();
+      if (!domain) return;
+
+      resultEl.textContent = `Scanning ${domain}...`;
+      try {
+        const res = await fetch(`/scan?domain=${encodeURIComponent(domain)}`);
+        const data = await res.json();
+        resultEl.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        resultEl.textContent = `Error: ${err.message}`;
+      }
+    });
+  </script>
+</body>
+</html>
