@@ -38,4 +38,28 @@ def check_email_auth(domain: str) -> dict:
             "found": len(dmarc_parsed) > 0,
             "records": dmarc_parsed,
         },
+        "dkim": check_dkim(clean_domain),
+    }
+
+COMMON_DKIM_SELECTORS = ("default", "google", "selector1", "selector2", "k1", "s1", "mail", "mx")
+
+
+def check_dkim(domain: str) -> dict:
+    clean_domain = domain.strip().lower().removeprefix("http://").removeprefix("https://").split("/")[0]
+    found_selectors = []
+
+    for selector in COMMON_DKIM_SELECTORS:
+        qname = f"{selector}._domainkey.{clean_domain}"
+        txt_records = _query_txt(qname)
+        dkim_records = [r for r in txt_records if "v=dkim1" in r.lower() or "p=" in r.lower()]
+        if dkim_records:
+            found_selectors.append({
+                "selector": selector,
+                "records": dkim_records,
+            })
+
+    return {
+        "checked_selectors": list(COMMON_DKIM_SELECTORS),
+        "found_count": len(found_selectors),
+        "found": found_selectors,
     }
