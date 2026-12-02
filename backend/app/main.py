@@ -1,0 +1,25 @@
+from fastapi import FastAPI, HTTPException, Query
+
+from app.checks.email_auth import check_email_auth
+
+app = FastAPI(title="SMB Security Posture Scanner MVP")
+
+BLOCKED_SUFFIXES = (".gov", ".mil", ".arpa", ".local", ".localhost")
+
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok"}
+
+
+@app.get("/scan")
+def scan_domain(domain: str = Query(..., min_length=3, description="Target domain, e.g. example.com")):
+    normalized = domain.strip().lower().removeprefix("http://").removeprefix("https://").split("/")[0]
+
+    if not normalized or "." not in normalized:
+        raise HTTPException(status_code=400, detail="Please provide a valid domain name.")
+
+    if normalized.endswith(BLOCKED_SUFFIXES):
+        raise HTTPException(status_code=403, detail="Scanning restricted or government/military domains is not permitted.")
+
+    return check_email_auth(normalized)
