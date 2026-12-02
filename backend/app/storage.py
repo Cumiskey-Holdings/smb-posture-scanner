@@ -3,6 +3,19 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
+import sys
+from pathlib import Path
+
+
+def _default_db_path() -> Path:
+    if getattr(sys, "frozen", False):
+        base_dir = Path(sys.executable).resolve().parent
+        return base_dir / "data" / "scans.db"
+    return Path(__file__).resolve().parent.parent / "data" / "scans.db"
+
+
+DEFAULT_DB_PATH = _default_db_path()
+
 DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "data" / "scans.db"
 
 

@@ -1,5 +1,12 @@
-.venv/
-__pycache__/
-*.pyc
+﻿.venv/
+backend/.venv/
+backend/build/
+backend/dist/
+backend/*.spec
+**/__pycache__/
+**/*.py[cod]
 .pytest_cache/
-.ruff_cache/
+backend/.pytest_cache/
+backend/*.db
+backend/data/*.db
+.env
