@@ -8,6 +8,8 @@ from app.checks.email_auth import check_email_auth
 from app.checks.web_security import check_web_security
 from app.scoring import evaluate_posture
 
+from app.storage import record_scan_and_get_history
+
 app = FastAPI(title="SMB Security Posture Scanner MVP")
 
 BLOCKED_SUFFIXES = (".gov", ".mil", ".arpa", ".local", ".localhost")
@@ -45,4 +47,5 @@ def scan_domain(domain: str = Query(..., min_length=3, description="Target domai
         "dns_and_stack": dns_and_stack,
     }
     payload["assessment"] = evaluate_posture(payload)
+    payload["history"] = record_scan_and_get_history(normalized, payload)
     return payload
