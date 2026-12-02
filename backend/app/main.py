@@ -1,10 +1,12 @@
 from pathlib import Path
-from app.checks.dns_stack import check_dns_and_stack
+
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 
+from app.checks.dns_stack import check_dns_and_stack
 from app.checks.email_auth import check_email_auth
 from app.checks.web_security import check_web_security
+from app.scoring import evaluate_posture
 
 app = FastAPI(title="SMB Security Posture Scanner MVP")
 
@@ -32,9 +34,15 @@ def scan_domain(domain: str = Query(..., min_length=3, description="Target domai
     if normalized.endswith(BLOCKED_SUFFIXES):
         raise HTTPException(status_code=403, detail="Scanning restricted or government/military domains is not permitted.")
 
-    return {
+    email_auth = check_email_auth(normalized)
+    web_security = check_web_security(normalized)
+    dns_and_stack = check_dns_and_stack(normalized)
+
+    payload = {
         "domain": normalized,
-        "email_auth": check_email_auth(normalized),
-        "web_security": check_web_security(normalized),
-        "dns_and_stack": check_dns_and_stack(normalized),
+        "email_auth": email_auth,
+        "web_security": web_security,
+        "dns_and_stack": dns_and_stack,
     }
+    payload["assessment"] = evaluate_posture(payload)
+    return payload
